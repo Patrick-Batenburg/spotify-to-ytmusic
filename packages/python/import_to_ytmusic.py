@@ -20,12 +20,25 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import requests
 from ytmusicapi import YTMusic, setup
-
+from ytmusicapi.exceptions import YTMusicError
 
 PROJECT_DIR = Path(__file__).parent.parent.parent
 DEFAULT_AUTH_PATH = PROJECT_DIR / "browser.json"
 OUTPUT_DIR = PROJECT_DIR / "output"
+
+# Errors a single YouTube Music API call can raise: ytmusicapi's own errors,
+# network failures, undecodable responses (JSONDecodeError is a ValueError) and
+# unexpected response shapes hit while ytmusicapi parses the result.
+YTMUSIC_ERRORS = (
+    YTMusicError,
+    requests.RequestException,
+    ValueError,
+    KeyError,
+    IndexError,
+    TypeError,
+)
 
 
 def do_setup(auth_path, headers_json=None):
@@ -82,7 +95,7 @@ def do_setup(auth_path, headers_json=None):
         setup(filepath=str(auth_path), headers_raw=raw_headers)
         print(f"\nAuth saved to: {auth_path}")
         print("You can now run: python import_to_ytmusic.py import /path/to/csv/folder")
-    except Exception as e:
+    except (YTMusicError, OSError) as e:
         print(f"\nSetup failed: {e}")
         print("Make sure you copied the full request headers and are logged in.")
         sys.exit(1)
@@ -108,7 +121,7 @@ def search_song(yt, name, artist):
         results = yt.search(query, filter="songs", limit=3)
         if results:
             return results[0]["videoId"]
-    except Exception as e:
+    except YTMUSIC_ERRORS as e:
         print(f"  Search error for '{query}': {e}")
     return None
 
@@ -127,7 +140,7 @@ def import_liked_songs(yt, tracks):
                     f"  [{i}/{len(tracks)}] Liked: {track['artist']} - {track['name']}"
                 )
                 success += 1
-            except Exception as e:
+            except YTMUSIC_ERRORS as e:
                 print(f"  [{i}/{len(tracks)}] Error liking '{track['name']}': {e}")
                 failed.append(track)
         else:
@@ -146,8 +159,8 @@ def find_playlist(yt, name):
         for p in playlists:
             if p.get("title") == name:
                 return p["playlistId"]
-    except Exception:
-        pass
+    except YTMUSIC_ERRORS as e:
+        print(f"  Could not look up existing playlists: {e}")
     return None
 
 
@@ -156,7 +169,7 @@ def get_playlist_video_ids(yt, playlist_id):
     try:
         playlist = yt.get_playlist(playlist_id, limit=None)
         return {t["videoId"] for t in playlist.get("tracks", []) if t.get("videoId")}
-    except Exception:
+    except YTMUSIC_ERRORS:
         return set()
 
 
@@ -194,7 +207,7 @@ def import_playlist(yt, playlist_name, tracks):
                     video_ids=video_ids,
                 )
                 return len(video_ids), 0, failed
-        except Exception as e:
+        except YTMUSIC_ERRORS as e:
             print(f"\n  Error with playlist: {e}")
             return 0, 0, failed
 
