@@ -1,0 +1,3 @@
+# Pinned so CI is reproducible; Dependabot (pip, weekly) proposes updates.
+ytmusicapi==1.12.4
+ruff==0.17.8
