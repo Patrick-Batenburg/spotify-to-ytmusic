@@ -17,7 +17,7 @@ packages/
 ## Prerequisites
 
 - A YouTube Music account
-- **Python variant:** Python 3.9+, `pip install ytmusicapi`
+- **Python variant:** Python 3.10+, `pip install -r packages/python/requirements.txt`
 - **Rust variant:** Rust toolchain (`cargo`)
 
 ## Setup

@@ -47,7 +47,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install ytmusicapi ruff
+        run: pip install -r requirements.txt
 
       - name: Lint
         run: python -m ruff check . && python -m ruff format --check .
